@@ -1,0 +1,1 @@
+{"name": "@preflight/hosted", "version": "0.2.0", "type": "module", "exports": "./src/index.ts", "dependencies": {"@preflight/core": "workspace:*", "@modelcontextprotocol/sdk": "^1.25.0", "zod": "^3.25.0"}}

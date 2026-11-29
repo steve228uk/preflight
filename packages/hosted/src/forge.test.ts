@@ -1,0 +1,22 @@
+import {test,expect} from 'bun:test';
+import {Forge,type Fetcher,type PullRequestPlan} from './forge';
+for(const provider of ['github','bitbucket'] as const){
+const repository={provider,id:'123',fullName:'acme/example'},user={ownerId:'owner',provider,accessToken:'test',name:'Tester'};
+const plan:PullRequestPlan={repository,sourceRepository:repository,branch:'feature',base:'main',head:'head',mergeBase:'ancestor',summary:'Previewed summary',title:'Change'};
+function fixture(){let record:any=null,creates=0,updates=0,ancestor='ancestor',paginate=false;
+ const transport:Fetcher=async(input,init)=>{const u=new URL(String(input)),p=u.pathname,m=init?.method||'GET';let data:any,headers:Record<string,string>={};
+ if(p.endsWith('/acme/example'))data=provider==='github'?{id:123,full_name:'acme/example'}:{uuid:'123',full_name:'acme/example'};
+ else if(p.includes('/git/ref/heads/')||p.includes('/refs/branches/')){const sha=p.endsWith('/main')?'target':'head';data=provider==='github'?{object:{sha}}:{target:{hash:sha}};}
+ else if(p.includes('/compare/')||p.includes('/merge-base/'))data=provider==='github'?{merge_base_commit:{sha:ancestor}}:{hash:ancestor};
+ else if((p.endsWith('/pulls')||p.endsWith('/pullrequests'))&&m==='GET'){
+ if(paginate&&!u.searchParams.has('page')){const next=new URL(u);next.searchParams.set('page','2');if(provider==='github'){data=[];headers.Link=`<${next}>; rel="next"`;}else data={values:[],next:String(next)};}else data=provider==='github'?(record?[record]:[]):{values:record?[record]:[]};
+ }else if((p.endsWith('/pulls')||p.endsWith('/pullrequests'))&&m==='POST'){creates++;const b=JSON.parse(String(init?.body));record=make(provider==='github'?b.body:b.description);data=record;}
+ else if(p.endsWith('/7')){if(m!=='GET'){updates++;const b=JSON.parse(String(init?.body));if(provider==='github')record.body=b.body;else record.description=b.description;}data=record;}
+ else throw Error('Unexpected '+m+' '+u);return Response.json(data,{headers});};
+ function make(body:string){return provider==='github'?{number:7,state:'open',body,html_url:'https://github.com/acme/example/pull/7',head:{repo:{id:123},sha:'head',ref:'feature'},base:{repo:{id:123},ref:'main'}}:{id:7,state:'OPEN',description:body,links:{html:{href:'https://bitbucket.org/acme/example/pull-requests/7'}},source:{repository:{uuid:'123'},commit:{hash:'head'},branch:{name:'feature'}},destination:{repository:{uuid:'123'},branch:{name:'main'}}};}
+ return {forge:new Forge(transport),record:()=>record,counts:()=>({creates,updates}),existing:(body:string)=>record=make(body),ancestor:(v:string)=>ancestor=v,paginate:()=>paginate=true};}
+test(provider+' summary plus idempotent recovery after lost receipt and pagination',async()=>{const f=fixture();await f.forge.publish(user,plan,'https://preflight.test/p','one');expect(JSON.stringify(f.record())).toContain('Previewed summary');f.paginate();const retry=await f.forge.publish(user,plan,'https://preflight.test/p','one');expect(retry.id).toBe(7);expect(f.counts()).toEqual({creates:1,updates:0});});
+test(provider+' preserves prose while replacing owned summary',async()=>{const f=fixture();f.existing('Human description');await f.forge.publish(user,{...plan,pullRequestId:7},'https://preflight.test/p','one');await f.forge.publish(user,{...plan,pullRequestId:7,summary:'New summary'},'https://preflight.test/q','two');const b=provider==='github'?f.record().body:f.record().description;expect(b).toContain('Human description');expect(b).toContain('New summary');expect(b).not.toContain('Previewed summary');expect(b.match(/preflight:start/g)).toHaveLength(1);});
+test(provider+' rejects changed merge base or mismatched target branch',async()=>{const f=fixture();f.ancestor('changed');await expect(f.forge.validate(user,plan)).rejects.toThrow('merge base');f.ancestor('ancestor');f.existing('');if(provider==='github')f.record().base.ref='other';else f.record().destination.branch.name='other';await expect(f.forge.validate(user,{...plan,pullRequestId:7})).rejects.toThrow('does not match');expect(f.counts()).toEqual({creates:0,updates:0});});
+test(provider+' repository authorization expires and fails closed',async()=>{let time=0,allowed=true;const forge=new Forge(async()=>allowed?Response.json(provider==='github'?{id:123,full_name:'acme/example'}:{uuid:'123',full_name:'acme/example'}):new Response('',{status:403}),()=>time);await forge.repository(user,repository);allowed=false;time=31000;await expect(forge.repository(user,repository)).rejects.toThrow('access');});
+}

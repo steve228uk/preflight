@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="140 66 381 381">
+  <defs>
+    <linearGradient id="glass" x1="211" y1="359" x2="353" y2="229" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2D8F4"/>
+      <stop offset=".4" stop-color="#DCBEED"/>
+      <stop offset=".76" stop-color="#BCB6F0"/>
+      <stop offset="1" stop-color="#ABAFF1"/>
+    </linearGradient>
+    <linearGradient id="light" x1="194" y1="265" x2="382" y2="229" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F9EDFF" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#FBF0FF" stop-opacity=".56"/>
+      <stop offset=".42" stop-color="#FAF1FF" stop-opacity=".59"/>
+      <stop offset=".76" stop-color="#F4F3FF" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#F0ECFF" stop-opacity=".74"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1="199" y1="264" x2="382" y2="231" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8DBFF" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#F7DDFF" stop-opacity=".26"/>
+      <stop offset=".69" stop-color="#EDF0FF" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#DBDFFF" stop-opacity=".12"/>
+    </linearGradient>
+  </defs>
+  <path d="M188.9 280.9C188.9 262.1 202.6 249.1 220.9 249.1H267.5C279.4 249.1 287.9 246.2 298.1 243.6L355.3 229.9C365.3 227.6 373.6 226.5 383.1 226.9L346.8 333.9C341.4 350.4 330.5 360.5 312.8 360.5H217.6C200.7 360.5 188.9 349.2 188.9 332.6Z" fill="url(#glass)"/>
+  <path d="M194.6 269.5C199.6 259.2 208.9 253 220.9 253H267.5C279.4 253 288.5 249.9 299 247.4L355.3 233.5C365.3 231.2 373.6 230.3 380.4 230.5" fill="none" stroke="url(#pearl)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M192.2 267.4C197.4 256.6 207.8 249.9 220.9 249.9H267.5C279.4 249.9 287.9 247 298.1 244.4L355.3 230.7C365.3 228.4 373.6 227.3 382.3 227.7" fill="none" stroke="url(#light)" stroke-width="1.35" stroke-linecap="round"/>
+</svg>

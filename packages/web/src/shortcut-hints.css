@@ -1,0 +1,24 @@
+.shortcut-hint {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 3px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: transparent;
+  font: 600 10px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+[data-shortcut-modifier="meta"] .shortcut-modifier::before { content: "⌘"; }
+[data-shortcut-modifier="control"] .shortcut-modifier::before { content: "Ctrl"; }
+
+html[data-shortcut-modifier] form:has(textarea:focus, .markdown-editor :focus) button[data-shortcut="composer"]:enabled,
+html[data-shortcut-modifier]:not(:has(:is(input, textarea, select, [contenteditable="true"], [contenteditable="true"] *, .markdown-editor *):focus, [role="dialog"])) button[data-shortcut="review"]:enabled {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  --shortcut-hint-display: inline-flex;
+}
+
+button[data-shortcut] .shortcut-hint { display: var(--shortcut-hint-display, none); }

@@ -1,0 +1,12 @@
+{
+  "name": "preflight-desktop",
+  "description": "The local Claude Code integration included with Preflight for macOS.",
+  "owner": { "name": "Preflight" },
+  "plugins": [
+    {
+      "name": "preflight",
+      "source": "./claude-plugin",
+      "description": "Link a Claude Code session to a Preflight review and report activity through lifecycle hooks."
+    }
+  ]
+}

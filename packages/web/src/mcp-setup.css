@@ -1,0 +1,12 @@
+.mcp-setup-output {
+  font: 12px/1.5 var(--mono);
+  min-height: 0;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+.mcp-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

@@ -1,0 +1,132 @@
+.projects-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.review-row.project-row {
+  grid-template-columns: 28px minmax(0, 1fr) 32px;
+}
+.project-entry:last-child > .project-row {
+  border-bottom: 0;
+}
+
+.project-open {
+  min-width: 0;
+  padding: 0;
+  min-height: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  text-align: start;
+}
+
+.project-open > svg,
+.project-review-count,
+.project-identity > span {
+  color: var(--muted);
+}
+
+.project-identity {
+  display: grid;
+  gap: 4px;
+}
+
+.project-identity > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-review-count,
+.project-identity > span {
+  font-size: 12px;
+}
+
+.project-review-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-icon-trigger[aria-expanded="true"],
+.project-icon-option[aria-pressed="true"],
+.project-pin-button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.project-pin-button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.project-add-form,
+.project-icon-editor {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.project-add-form {
+  margin-top: 16px;
+}
+
+.project-add-form > label {
+  font-weight: 550;
+}
+
+.project-path-field,
+.project-emoji-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.project-path-field input,
+.project-emoji-form input {
+  min-width: 0;
+}
+
+.project-form-actions,
+.project-icon-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.project-form-actions {
+  justify-content: flex-end;
+}
+
+.project-form-error {
+  color: var(--red);
+  font-size: 12px;
+}
+
+.project-icon-editor {
+  max-width: 420px;
+  margin: 4px 4px 8px;
+}
+
+.project-emoji-form {
+  max-width: 260px;
+}
+
+@media (max-width: 480px) {
+  .project-open {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .project-open > svg {
+    display: none;
+  }
+  .project-path-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-path-field > .button {
+    justify-self: start;
+  }
+}

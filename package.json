@@ -1,0 +1,25 @@
+{
+  "name": "preflight",
+  "private": true,
+  "version": "0.2.3",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun packages/cli/src/index.ts serve",
+    "test": "bun test packages",
+    "desktop:package": "bun run build && bun scripts/package-desktop.ts",
+    "release:package": "bun run build && bun scripts/package-release.ts",
+    "typecheck": "tsc --noEmit && bun run --cwd packages/web typecheck",
+    "build": "bun run packages/cli/scripts/build.ts",
+    "test:e2e": "playwright test",
+    "start:hosted": "bun packages/hosted/src/index.ts",
+    "test:hosted-browser": "bun tests/hosted-browser.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.3",
+    "@playwright/test": "^1.56.1"
+  }
+}

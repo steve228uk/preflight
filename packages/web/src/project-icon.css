@@ -1,0 +1,10 @@
+.project-emoji {
+  display: inline-grid;
+  width: var(--project-icon-size);
+  height: var(--project-icon-size);
+  place-items: center;
+  flex: 0 0 auto;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: var(--project-icon-size);
+  line-height: 1;
+}

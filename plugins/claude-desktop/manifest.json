@@ -1,0 +1,40 @@
+{
+  "manifest_version": "0.3",
+  "name": "preflight",
+  "display_name": "Preflight",
+  "version": "0.2.3",
+  "description": "Review diffs, summarize changes and discuss feedback in your local Preflight workspace.",
+  "author": { "name": "Preflight contributors" },
+  "license": "MIT",
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/preflight",
+    "mcp_config": {
+      "command": "${__dirname}/server/preflight",
+      "args": ["mcp"],
+      "env": {
+        "PREFLIGHT_AGENT_NAME": "Claude Desktop",
+        "PREFLIGHT_PORT": "${user_config.port}",
+        "PREFLIGHT_HOME": "${user_config.data_directory}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "user_config": {
+    "port": {
+      "type": "number",
+      "title": "Local server port",
+      "description": "Use the same port as the Preflight workspace you want to open.",
+      "default": 4848,
+      "min": 1,
+      "max": 65535
+    },
+    "data_directory": {
+      "type": "directory",
+      "title": "Preflight data directory",
+      "description": "Leave blank to use ~/.preflight. Select an existing Preflight data directory to use another workspace.",
+      "default": ""
+    }
+  }
+}

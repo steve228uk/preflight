@@ -1,0 +1,1 @@
+{"name":"@preflight/cli","version":"0.2.3","type":"module","bin":{"preflight":"./src/index.ts"},"dependencies":{"@preflight/core":"workspace:*","@preflight/server":"workspace:*","@modelcontextprotocol/sdk":"^1.25.0","zod":"^4.6.7"}}

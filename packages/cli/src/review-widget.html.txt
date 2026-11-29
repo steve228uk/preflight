@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preflight review</title>
+<style>
+:root{color-scheme:light dark;font:14px/1.5 system-ui,sans-serif;color:CanvasText;background:Canvas;--muted:color-mix(in srgb,CanvasText 68%,Canvas);--line:color-mix(in srgb,CanvasText 17%,Canvas);--panel:color-mix(in srgb,CanvasText 3%,Canvas);--selected:light-dark(#e8effd,#1c304d);--blue:light-dark(#2059ac,#9abefa)}
+*{box-sizing:border-box}body{margin:0}main{padding:16px}h1{font-size:18px;line-height:1.4;margin:2px 0 6px;overflow-wrap:anywhere}
+p{margin:0}#project,#detail,.muted{color:var(--muted)}#project,#detail{font-size:12px;overflow-wrap:anywhere}
+.direct-review-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.direct-review-actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+html[data-fullscreen] main{height:100dvh;display:flex;flex-direction:column}
+html[data-fullscreen] #content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+button,textarea{font:inherit}button{color:CanvasText;background:Canvas;border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer}button:disabled{opacity:.6;cursor:default}
+button:enabled:hover{background:var(--panel)}button.primary,button.primary:enabled:hover{background:#285fc1;color:white;border-color:transparent}
+#prompt{width:100%;min-height:6rem}button:focus-visible,textarea:focus-visible{outline:2px solid Highlight;outline-offset:2px}
+/* REVIEW_STYLES */
+/* MARKDOWN_STYLES */
+/* DIFF_STYLES */
+</style></head><body><main>
+<div class="direct-review-header"><div><p id="project">Preflight</p><h1 id="title">Loading review…</h1><p id="detail"></p></div>
+  <button id="display-mode" type="button" hidden>Expand</button></div>
+<p id="display-status" class="widget-display-status" role="status"></p>
+<div class="direct-review-actions"><button id="review" class="primary" type="button" hidden>Review this</button>
+  <button id="done-review" type="button" hidden>Done with review</button></div><p id="status" role="status"></p>
+<textarea id="prompt" aria-label="Review request to paste into chat" readonly hidden></textarea>
+<p id="done-status" class="widget-display-status" role="status"></p>
+<div id="done-preview" hidden>
+  <textarea id="findings" aria-label="Submitted findings" readonly></textarea>
+  <button type="button" id="copy-findings">Copy findings</button><button type="button" id="send-findings" hidden>Send to chat</button>
+</div>
+<article id="content" hidden>/* REVIEW_BODY */</article>
+</main><script>
+const el = id => document.getElementById(id);
+/* HOST_BRIDGE */
+/* REVIEW_MARKDOWN */
+/* LINE_DISCUSSION */
+/* DIFF_VIEWER */
+/* REVIEW_CONTENT */
+const focusOptions = /* FOCUS_OPTIONS */ {};
+function render(result) {
+  const review = result?.structuredContent;
+  if (typeof review?.title !== 'string' || !Number.isInteger(review.fileCount) || !/^rev_[a-f0-9-]+$/i.test(review.reviewId) || !/^snap_[a-f0-9-]+$/i.test(review.snapshotId)) {
+    if (el('content').hidden) {
+      el('title').textContent = 'Review unavailable';
+      el('detail').textContent = result?.isError ? result.content?.find(item => item.type === 'text')?.text || '' : '';
+    }
+    return;
+  }
+  el('project').textContent = review.repository + (review.pullRequest ? ' #' + review.pullRequest : '');
+  el('title').textContent = review.title;
+  el('detail').textContent = [review.branch, review.baseRef].filter(Boolean).join(' → ');
+  setContent(review, result._meta);
+  el('content').hidden = false;
+  bindReview(review);
+  bindDoneReview(review);
+}
+const display = displayModeAction(el('display-mode'), el('display-status'), (...args) => hostCall(...args));
+const hostCall = connectHost('Preflight review', render, {displayModes:['inline','fullscreen'], onContext:display.update});
+const bindReview = reviewAction(el('review'), el('status'), el('prompt'), hostCall, focusOptions);
+const bindDoneReview = doneReviewAction(hostCall, display.returnToChat);
+const setContent = createReviewContent(hostCall);
+</script></body></html>

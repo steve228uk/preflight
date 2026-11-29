@@ -1,0 +1,97 @@
+function createReviewContent(hostCall) {
+  const showDiff = createDiffViewer(el('changes-panel'), hostCall);
+  let current = null, version = 0, diffLoaded = false, editing = false;
+  function section(changes) {
+    el('overview-tab').setAttribute('aria-pressed', String(!changes));
+    el('changes-tab').setAttribute('aria-pressed', String(changes));
+    el('overview-panel').hidden = changes;
+    el('changes-panel').hidden = !changes;
+    if (changes && !diffLoaded && current) {
+      diffLoaded = true;
+      showDiff(current);
+    }
+  }
+  function preview(enabled) {
+    el('write-mode').setAttribute('aria-pressed', String(!enabled));
+    el('preview-mode').setAttribute('aria-pressed', String(enabled));
+    el('summary-input').hidden = enabled;
+    el('summary-preview').hidden = !enabled;
+    if (enabled) renderMarkdown(el('summary-preview'), el('summary-input').value, hostCall);
+  }
+  function reader() {
+    const {summary, summaryTruncated, summarySnapshotId, snapshotId} = current;
+    el('summary-reader').classList.toggle('muted', !summary);
+    renderMarkdown(el('summary-reader'), summary || 'No summary yet.', hostCall);
+    el('summary-note').textContent = [
+      summarySnapshotId && summarySnapshotId !== snapshotId ? 'Written for an earlier snapshot.' : '',
+      summaryTruncated ? 'Showing a summary preview.' : ''
+    ].filter(Boolean).join(' ');
+    el('edit-summary').hidden = summaryTruncated || current.status === 'archived';
+    el('edit-summary').textContent = summary ? 'Edit summary' : 'Add summary';
+  }
+  function editor(open) {
+    editing = open;
+    el('summary-reader').hidden = el('edit-summary').hidden = open;
+    el('summary-editor').hidden = !open;
+    el('summary-status').textContent = '';
+    if (open) {
+      el('summary-input').value = current.summary || '';
+      el('save-summary').disabled = true;
+      preview(false);
+      el('summary-input').focus();
+    } else {
+      reader();
+      el('edit-summary').focus();
+    }
+  }
+  el('overview-tab').onclick = () => section(false);
+  el('changes-tab').onclick = () => section(true);
+  el('edit-summary').onclick = () => editor(true);
+  el('cancel-summary').onclick = () => editor(false);
+  el('write-mode').onclick = () => { preview(false); el('summary-input').focus(); };
+  el('preview-mode').onclick = () => preview(true);
+  el('summary-input').oninput = () => {
+    el('save-summary').disabled = el('summary-input').value === current.summary;
+  };
+  el('save-summary').onclick = async () => {
+    const active = version;
+    const text = el('summary-input').value;
+    const body = text.trim() ? text : '';
+    el('save-summary').disabled = el('cancel-summary').disabled = el('summary-input').disabled = true;
+    el('summary-status').textContent = 'Saving…';
+    try {
+      await hostCall('tools/call', {name:'set_summary', arguments:{reviewId:current.reviewId, snapshotId:current.snapshotId, body}});
+      if (active !== version) return;
+      current = {...current, summary:body, summarySnapshotId:current.snapshotId};
+      editor(false);
+      el('summary-status').textContent = 'Summary saved.';
+    } catch (error) {
+      if (active !== version) return;
+      el('summary-status').textContent = error.message || 'Could not save the summary.';
+      el('save-summary').disabled = false;
+    } finally {
+      if (active === version) el('cancel-summary').disabled = el('summary-input').disabled = false;
+    }
+  };
+  return (data, meta) => {
+    if (data && typeof meta?.['preflight/fullSummary'] === 'string') {
+      data = {...data, summary:meta['preflight/fullSummary'], summaryTruncated:false};
+    }
+    if (current && data && current.reviewId === data.reviewId && current.snapshotId === data.snapshotId) {
+      if (!editing) { current = data; reader(); }
+      return;
+    }
+    version++;
+    current = data;
+    diffLoaded = editing = false;
+    showDiff(null);
+    section(false);
+    el('summary-editor').hidden = true;
+    el('summary-reader').hidden = el('summary-input').disabled = el('cancel-summary').disabled = false;
+    el('summary-status').textContent = el('summary-input').value = '';
+    if (current) {
+      el('change-count').textContent = String(current.fileCount);
+      reader();
+    }
+  };
+}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="140 66 381 381">
+  <defs>
+    <linearGradient id="glass" x1="420" y1="151" x2="377" y2="303" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A1ABFA"/>
+      <stop offset=".43" stop-color="#8E9AF6"/>
+      <stop offset=".76" stop-color="#808DE9"/>
+      <stop offset="1" stop-color="#7A85DD"/>
+    </linearGradient>
+    <linearGradient id="light" x1="294" y1="244" x2="472" y2="219" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EAF1FF" stop-opacity=".84"/>
+      <stop offset=".42" stop-color="#D0D7FF" stop-opacity=".38"/>
+      <stop offset=".78" stop-color="#CED4FF" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#C2CBFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="underside" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(377 232) scale(96 89)">
+      <stop stop-color="#312878" stop-opacity=".27"/>
+      <stop offset=".34" stop-color="#3B3691" stop-opacity=".22"/>
+      <stop offset=".7" stop-color="#3E38A1" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#3E38A1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="contact" x1="382.5" y1="227" x2="398" y2="232.3" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#211857" stop-opacity=".30"/>
+      <stop offset=".45" stop-color="#272179" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#272179" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="soft-edge" x1="294" y1="244" x2="472" y2="219" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E2E9FF" stop-opacity=".22"/>
+      <stop offset=".42" stop-color="#D4DAFF" stop-opacity=".22"/>
+      <stop offset=".78" stop-color="#ADB7FF" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#ADB7FF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M292.6 245.2L312.7 184.1C318.2 166.5 330.2 156.5 349.4 156.5H445.8C462.4 156.5 474.1 168.6 474.1 184.9V260.6C474.1 280.7 460 293.9 440 293.9H359.5Z" fill="url(#glass)"/>
+  <path d="M296 244.1L355.3 229.9C369.8 226.3 377.3 226.9 389.9 226.9H443.1C455.6 226.9 466.8 222.9 474.1 216.7V260.6C474.1 280.7 460 293.9 440 293.9H359.5Z" fill="url(#underside)"/>
+  <path d="M382.8 227L401.1 227L379 293.9H359.5Z" fill="url(#contact)"/>
+  <path d="M296 244.1L355.3 229.9C369.8 226.3 377.3 226.9 389.9 226.9H443.1C455.6 226.9 465.7 223.5 473.2 217.4" fill="none" stroke="url(#soft-edge)" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M296 244.1L355.3 229.9C369.8 226.3 377.3 226.9 389.9 226.9H443.1C455.6 226.9 465.7 223.5 473.2 217.4" fill="none" stroke="url(#light)" stroke-width="1.45" stroke-linecap="round"/>
+</svg>

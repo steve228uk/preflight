@@ -1,0 +1,54 @@
+.changed-file-tree .tree-file,
+.tree-folder > summary {
+  min-height: 28px;
+  padding: 4px 6px;
+  margin: 1px 0;
+  gap: 5px;
+  border-radius: 5px;
+}
+.tree-folder > summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tree-folder > summary::-webkit-details-marker { display: none; }
+.tree-folder > summary:hover { background: var(--hover); }
+.tree-folder > summary > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-folder > summary > svg { flex: none; }
+.tree-folder[open] > summary .folder-chevron { transform: rotate(90deg); }
+.tree-children {
+  margin-left: 11px;
+  padding-left: 4px;
+  border-left: 1px solid var(--border);
+}
+.tree-comment-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.tree-stats {
+  font: 11px var(--mono);
+  white-space: nowrap;
+  flex: none;
+}
+
+.tree-test-group > summary,
+.diff-tests-heading button {
+  font-weight: 600;
+}
+.test-file-count {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}

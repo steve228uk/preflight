@@ -1,0 +1,20 @@
+.diff-render-surface {
+  position: relative;
+  min-width: 0;
+}
+
+.diff-render-surface[aria-busy="true"] {
+  min-height: 44px;
+}
+
+.diff-render-loading {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 16px;
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}

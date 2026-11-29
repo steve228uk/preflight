@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "preflight",
+  "version": "0.2.3",
+  "description": "Review local changes and Bitbucket pull requests against their saved snapshots.",
+  "author": { "name": "Preflight" },
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Preflight",
+        "shortDescription": "Review diffs and pull requests",
+        "longDescription": "Inspect an exact snapshot, summarize changes, and discuss findings privately in your Preflight review desk.",
+        "developerName": "Preflight",
+        "category": "Developer Tools",
+        "capabilities": ["Read saved diffs", "Save walkthroughs", "Discuss review findings"],
+        "defaultPrompt": ["Show my saved reviews.", "Review this Bitbucket pull request."],
+        "brandColor": "#285FC1",
+        "composerIcon": "./assets/preflight-mark.png",
+        "logo": "./assets/preflight-icon.png"
+      }
+    }
+  }
+}

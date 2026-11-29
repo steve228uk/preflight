@@ -1,0 +1,43 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "extended-srgb:1.00000,1.00000,1.00000,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "automatic-gradient": "extended-srgb:0.09020,0.07451,0.19216,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Lavender front plane.svg",
+          "name": "Lavender front plane"
+        },
+        {
+          "image-name": "Violet rear plane.svg",
+          "name": "Violet rear plane"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.17
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.26
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

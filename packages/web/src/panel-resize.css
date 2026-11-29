@@ -1,0 +1,30 @@
+.desk-nav.is-expanded, .file-sidebar:not(.files-dialog) {
+  position: relative;
+}
+.panel-resize-handle {
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  width: 9px;
+}
+.resize-navigation, .resize-files {
+  position: absolute;
+  inset: 0 -4px 0 auto;
+}
+.resize-notes {
+  position: relative;
+  align-self: stretch;
+  flex: 0 0 9px;
+  margin-inline: -4.5px;
+}
+.panel-resize-handle::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+}
+.panel-resize-handle:hover::after, .panel-resize-handle:focus-visible::after,
+.panel-resize-handle:active::after {
+  background: var(--accent);
+}

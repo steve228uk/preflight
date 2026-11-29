@@ -1,0 +1,73 @@
+.review-row:has(.review-relationship-lane) {
+  position: relative;
+}
+
+.review-relationship-lane {
+  position: absolute;
+  inset-block: 0 -1px;
+  inset-inline-start: 16px;
+  inline-size: 28px;
+  pointer-events: none;
+}
+
+.review-relationship-lines {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.review-relationship-lines path {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.3px;
+}
+
+.review-relationship-lines path[data-tone="0"] { stroke: var(--accent); }
+.review-relationship-lines path[data-tone="1"] { stroke: var(--green); }
+.review-relationship-lines path[data-tone="2"] { stroke: var(--warning); }
+.review-relationship-lines path[data-merge] { stroke-width: 1.8px; }
+
+.review-relationship-node {
+  position: absolute;
+  inset-block-start: 50%;
+  left: 73.333%;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--faint);
+  border-radius: 50%;
+  background: var(--surface);
+  transform: translate(-50%, -50%);
+}
+
+.review-row:hover .review-relationship-node { background: var(--hover); }
+
+.review-row .review-relationship-node[data-merge] {
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.review-row-content > .inbox-review-relationship {
+  margin-block-start: 3px;
+  min-width: 0;
+  font-size: 11px;
+}
+
+.review-relationship-description {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .review-relationship-lane {
+    inset-inline-start: 10px;
+    inline-size: 26px;
+  }
+  .review-relationship-description {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

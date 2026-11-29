@@ -1,0 +1,351 @@
+// The panel follows the selected row. Unsent text stays local to this widget.
+function createLineDiscussion(patch, hostCall) {
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  function action(label, onClick, className = '') {
+    const button = make('button', className, label);
+    button.type = 'button';
+    button.onclick = onClick;
+    return button;
+  }
+
+  const panel = make('section', 'pf-discussion');
+  const drafts = new Map();
+  let file = null, selected = null, target = null, tabStop = null;
+  patch.addEventListener('focusin', event => {
+    if (!event.target.matches('.pf-diff-gutter')) return;
+    if (tabStop) tabStop.tabIndex = -1;
+    tabStop = event.target;
+    tabStop.tabIndex = 0;
+  });
+  patch.addEventListener('keydown', event => {
+    if (!event.target.matches('.pf-diff-gutter') || !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) return;
+    const row = event.target.closest('.pf-diff-line');
+    let next = row;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      do { next = event.key === 'ArrowUp' ? next.previousElementSibling : next.nextElementSibling; }
+      while (next && !next.classList.contains('pf-commentable'));
+    }
+    const side = event.key === 'ArrowLeft' ? 'old' : event.key === 'ArrowRight' ? 'new' : event.target.dataset.side;
+    const to = next?.querySelector('.pf-diff-gutter[data-side="' + side + '"]') || next?.querySelector('.pf-diff-gutter');
+    if (to) to.focus();
+    event.preventDefault();
+  });
+  const sideLine = (side, line) => side + ':' + line;
+
+  function indexThreads(state) {
+    state.byLine.clear();
+    for (const thread of state.threads.values()) {
+      for (let n = thread.line; n <= (thread.endLine ?? thread.line); n++) {
+        const key = sideLine(thread.side, n);
+        if (!state.byLine.has(key)) state.byLine.set(key, []);
+        state.byLine.get(key).push(thread);
+      }
+    }
+  }
+
+  function updateGutter(button) {
+    const {side,line} = button.dataset;
+    const name = 'Discuss ' + side + ' line ' + line;
+    const count = file?.byLine.get(sideLine(side, line))?.length || 0;
+    if (count) button.dataset.count = count;
+    else delete button.dataset.count;
+    button.setAttribute('aria-label', count ? name + ' · ' + count + (count === 1 ? ' thread' : ' threads') : name);
+    button.title = button.getAttribute('aria-label');
+    button.setAttribute('aria-expanded', String(button === selected));
+  }
+  function updateGutters() {
+    patch.querySelectorAll('.pf-diff-gutter').forEach(updateGutter);
+  }
+  function close(restoreFocus = true) {
+    const last = selected;
+    selected = target = null;
+    panel.remove();
+    if (last) {
+      last.closest('.pf-diff-line')?.removeAttribute('data-selected');
+      updateGutter(last);
+      if (restoreFocus) last.focus();
+    }
+  }
+  function validThread(thread, identity) {
+    return thread?.reviewId === identity.reviewId && thread.snapshotId === identity.snapshotId &&
+      thread.fileKey === identity.fileKey && thread.state === 'submitted' && (thread.subject ?? 'line') === 'line' &&
+      ['old','new'].includes(thread.side) && Number.isSafeInteger(thread.line) && thread.line > 0 &&
+      (thread.endLine == null || (Number.isSafeInteger(thread.endLine) && thread.endLine >= thread.line && thread.endLine-thread.line <= 500));
+  }
+  async function load(state) {
+    if (state.loading) return;
+    state.loading = true;
+    state.error = '';
+    if (selected) renderPanel();
+    try {
+      const result = await hostCall('tools/call', {name:'list_line_discussions', arguments:state.identity});
+      if (file !== state) return;
+      const data = result.structuredContent;
+      if (!data || Object.entries(state.identity).some(([key,value]) => data[key] !== value) || !Array.isArray(data.threads)) throw Error('Unexpected discussion response.');
+      state.threads = new Map(data.threads.filter(thread => validThread(thread, state.identity)).map(thread => [thread.id, thread]));
+      // A post can finish while the list is in flight. Keep the newer receipt.
+      for (const [id,thread] of state.postedDuringLoad) state.threads.set(id, thread);
+      state.canReply = data.canReply;
+      state.canComment = data.canComment;
+      indexThreads(state);
+    } catch (error) {
+      if (file === state) state.error = error.message || 'Could not load discussions.';
+    } finally {
+      state.postedDuringLoad.clear();
+      state.loading = false;
+      if (file === state) {
+        updateGutters();
+        if (selected) renderPanel();
+      }
+    }
+  }
+  function setFile(identity) {
+    close(false);
+    tabStop = null;
+    file = identity && {identity, threads:new Map(), byLine:new Map(), postedDuringLoad:new Map(), loading:false, error:''};
+    if (file) load(file);
+  }
+  function select(button) {
+    if (!file || !button) return;
+    if (selected === button) { close(); return; }
+    close(false);
+    selected = button;
+    updateGutter(button);
+    const row = button.closest('.pf-diff-line');
+    row.dataset.selected = 'true';
+    row.after(panel);
+    panel.setAttribute('aria-label', 'Discussion on ' + button.dataset.side + ' line ' + button.dataset.line);
+    renderPanel();
+    panel.focus({preventScroll:true});
+  }
+  panel.tabIndex = -1;
+  panel.onkeydown = event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } };
+
+  function gutter(side, line) {
+    if (!line) return make('span', 'pf-empty-gutter');
+    const button = action(String(line), () => select(button), 'pf-diff-gutter');
+    button.tabIndex = tabStop ? -1 : 0;
+    tabStop ??= button;
+    button.dataset.side = side;
+    button.dataset.line = String(line);
+    updateGutter(button);
+    return button;
+  }
+  function selectRow(row) {
+    const choices = [...row.querySelectorAll('.pf-diff-gutter')];
+    const withThreads = choices.filter(b => b.hasAttribute('data-count'));
+    select(withThreads.at(-1) || choices.at(-1));
+  }
+  function matchKey() {
+    const {reviewId,snapshotId,fileKey} = file.identity;
+    const {side,line} = selected.dataset;
+    return JSON.stringify([reviewId,snapshotId,fileKey,side,line,target?.threadId,target?.parentReplyId]);
+  }
+  function focusComposer() {
+    const control = panel.querySelector('textarea:not([hidden])') || panel.querySelector('.pf-comment-modes button[aria-pressed="true"]');
+    control?.focus();
+  }
+  function setTarget(next) {
+    target = next;
+    renderPanel();
+    focusComposer();
+  }
+
+  function composer() {
+    const isReply = !!target?.threadId;
+    const state = file, button = selected, key = matchKey();
+    const anchor = {side:button.dataset.side, line:Number(button.dataset.line)};
+    const args = isReply ? {...target} : anchor;
+    const draft = drafts.get(key) || {body:'', busy:false, error:'', operationId:null};
+    const form = make('div', 'pf-comment-form');
+    const field = make('textarea', 'pf-comment-input');
+    field.setAttribute('aria-label', isReply ? 'Reply' : 'Line comment');
+    field.placeholder = isReply ? 'Write a reply…' : 'Comment on this line…';
+    field.rows = 2;
+    field.maxLength = 100000;
+    field.value = draft.body;
+    field.disabled = draft.busy;
+    const modes = make('div', 'editor-modes pf-comment-modes');
+    const preview = make('div', 'pf-comment-preview');
+    const writeButton = action('Write', () => { setPreview(false); field.focus(); });
+    const previewButton = action('Preview', () => setPreview(true));
+    const formatting = make('div', 'pf-format-actions');
+    for (const [label, glyph, marker, placeholder] of [
+      ['Bold', 'B', '**', 'bold text'], ['Italic', 'I', '*', 'italic text'], ['Inline code', '<>', '`', 'code']
+    ]) {
+      const format = action(glyph, () => {
+        if (field.disabled) return;
+        const start = field.selectionStart, end = field.selectionEnd;
+        const value = field.value.slice(start, end) || placeholder;
+        const replacement = marker + value + marker;
+        if (field.value.length - (end - start) + replacement.length > field.maxLength) return;
+        field.setRangeText(replacement, start, end, 'end');
+        field.setSelectionRange(start + marker.length, start + marker.length + value.length);
+        field.dispatchEvent(new Event('input'));
+        field.focus();
+      });
+      format.disabled = draft.busy;
+      format.title = label;
+      format.setAttribute('aria-label', label);
+      formatting.append(format);
+    }
+    function setPreview(enabled) {
+      draft.preview = enabled;
+      if (draft.body || enabled) drafts.set(key, draft);
+      writeButton.setAttribute('aria-pressed', String(!enabled));
+      previewButton.setAttribute('aria-pressed', String(enabled));
+      field.hidden = formatting.hidden = enabled;
+      preview.hidden = !enabled;
+      if (enabled) renderMarkdown(preview, field.value || 'Nothing to preview.', hostCall);
+    }
+    modes.append(writeButton, previewButton, formatting);
+    setPreview(!!draft.preview);
+    const status = make('p', 'pf-discussion-status', draft.error);
+    status.setAttribute('role', 'status');
+    const footer = make('div','pf-comment-actions');
+    footer.append(make('small','pf-private-destination','Private in Preflight'));
+    if (isReply) footer.append(action('Cancel', () => { setTarget(null); panel.focus(); }));
+    const submit = make('button', 'primary', isReply ? 'Post reply' : 'Post comment');
+    submit.type = 'button';
+    submit.disabled = draft.busy || !field.value.trim();
+    footer.append(submit);
+    field.oninput = () => {
+      draft.body = field.value;
+      draft.operationId = null;
+      draft.error = status.textContent = '';
+      drafts.set(key, draft);
+      submit.disabled = !draft.body.trim();
+    };
+    field.onkeydown = event => {
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        submit.click();
+      }
+    };
+    submit.onclick = async () => {
+      if (!draft.body.trim() || draft.busy) return;
+      draft.busy = field.disabled = submit.disabled = true;
+      for (const format of formatting.children) format.disabled = true;
+      drafts.set(key, draft);
+      draft.error = status.textContent = '';
+      try {
+        // Sandboxed inline hosts may only expose getRandomValues.
+        if (!draft.operationId) {
+          const bytes = crypto.getRandomValues(new Uint8Array(16));
+          bytes[6] = (bytes[6] & 15) | 64;
+          bytes[8] = (bytes[8] & 63) | 128;
+          const hex = Array.from(bytes, n => n.toString(16).padStart(2,'0')).join('');
+          draft.operationId = [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+        }
+        const result = await hostCall('tools/call', {
+          name:isReply ? 'post_line_reply' : 'post_line_comment',
+          arguments:{...state.identity,...args,body:draft.body,operationId:draft.operationId}
+        });
+        const thread = result.structuredContent?.thread;
+        if (!validThread(thread, state.identity) || (isReply ? thread.id !== args.threadId : thread.side !== anchor.side || thread.line !== anchor.line)) throw Error('Unexpected discussion response.');
+        drafts.delete(key);
+        if (!file || Object.entries(state.identity).some(([k,v]) => file.identity[k] !== v)) return;
+        const existing = file.threads.get(thread.id);
+        // Concurrent replies can arrive out of order. Replies are append-only.
+        if (!existing || existing.replies.length <= thread.replies.length) file.threads.set(thread.id, thread);
+        if (file.loading) file.postedDuringLoad.set(thread.id, file.threads.get(thread.id));
+        indexThreads(file);
+        updateGutters();
+        if (selected && matchKey() === key) { target = null; renderPanel(); panel.focus(); }
+        else if (selected && file.byLine.get(sideLine(selected.dataset.side, selected.dataset.line))?.some(t => t.id === thread.id)) renderPanel();
+      } catch (error) {
+        draft.error = error.message || 'Could not post. Try again.';
+      } finally {
+        draft.busy = false;
+        if (drafts.has(key) && selected && file && matchKey() === key) {
+          // A user may have switched away and back while the host responded.
+          renderPanel();
+          focusComposer();
+        }
+      }
+    };
+    form.append(modes, field, preview, status, footer);
+    return form;
+  }
+
+  function message(thread, item, depth) {
+    const isRoot = item === thread;
+    const article = make('div', isRoot ? 'pf-thread-root' : 'pf-reply');
+    if (!isRoot) article.style.setProperty('--depth', String(Math.min(depth, 3)));
+    const header = make('div', 'pf-message-meta');
+    header.append(make('strong','pf-message-author',item.authorName));
+    if (isRoot && thread.endLine > thread.line) header.append(make('small','pf-range','Lines ' + thread.line + '–' + thread.endLine));
+    if (isRoot && thread.resolved) header.append(make('small','pf-resolved','Resolved'));
+    const time = new Date(item.createdAt);
+    if (Number.isFinite(time.valueOf())) {
+      const date = make('time','pf-message-date',time.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+      date.dateTime = item.createdAt;
+      date.title = time.toLocaleString();
+      header.append(date);
+    }
+    const body = make('div','pf-message-body');
+    renderMarkdown(body, item.body, hostCall);
+    article.append(header, body);
+    const parentReplyId = isRoot ? undefined : item.id;
+    if (file.canReply) {
+      if (target?.threadId === thread.id && target.parentReplyId === parentReplyId) article.append(composer());
+      else {
+        const reply = action('Reply', () => setTarget({threadId:thread.id,...(parentReplyId && {parentReplyId})}), 'pf-reply-action');
+        reply.setAttribute('aria-label','Reply to ' + item.authorName);
+        article.append(reply);
+      }
+    }
+    return article;
+  }
+  function renderThread(thread) {
+    const card = make('article','pf-thread');
+    card.append(message(thread,thread,0));
+    const children = new Map();
+    for (const reply of thread.replies) {
+      const parent = reply.parentReplyId;
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent).push(reply);
+    }
+    const pending = (children.get(undefined) || []).map(reply => [reply,1]).reverse();
+    while (pending.length) {
+      const [reply,depth] = pending.pop();
+      card.append(message(thread,reply,depth));
+      const descendants = children.get(reply.id) || [];
+      for (let i=descendants.length-1; i>=0; i--) pending.push([descendants[i],depth+1]);
+    }
+    return card;
+  }
+  function renderPanel() {
+    const {side,line} = selected.dataset;
+    const header = make('div','pf-discussion-header');
+    header.append(make('strong','pf-anchor-label',(side === 'old' ? 'Old' : 'New') + ' line ' + line));
+    const closeButton = action('×', () => close(), 'pf-close-discussion');
+    closeButton.setAttribute('aria-label','Close discussion');
+    closeButton.title = 'Close discussion';
+    const refresh = action('Refresh', () => load(file), 'pf-refresh-discussion');
+    refresh.setAttribute('aria-label','Refresh discussions');
+    refresh.disabled = file.loading;
+    header.append(refresh, closeButton);
+    panel.replaceChildren(header);
+    if (file.loading || file.error) {
+      const status = make('p','pf-discussion-status',file.error || 'Loading discussion…');
+      status.setAttribute('role','status');
+      panel.append(status);
+      if (file.error) panel.append(action('Retry discussion', () => load(file)));
+      return;
+    }
+    const threads = file.byLine.get(sideLine(side,line)) || [];
+    for (const thread of threads) panel.append(renderThread(thread));
+    if (!file.canReply && threads.length) panel.append(make('p','pf-discussion-status','Replies are unavailable for this review.'));
+    if (file.canComment) {
+      if (!target?.threadId && (!threads.length || target?.newComment)) panel.append(composer());
+      else panel.append(action('New comment', () => setTarget({newComment:true}), 'pf-new-comment'));
+    } else if (!threads.length) panel.append(make('p','pf-discussion-status','No comments on this line.'));
+  }
+  return {setFile, gutter, selectRow};
+}

@@ -1,0 +1,39 @@
+.comment-content-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.thread-card > .comment-content-actions,
+.thread-card > .comment-revisions,
+.thread-card > .comment-edit-form {
+  margin: 0 13px 9px;
+}
+.thread-reply > .comment-content-actions,
+.thread-reply > .comment-revisions {
+  margin-block: 6px;
+}
+.comment-edit-form :is(textarea, .markdown-editor-preview) {
+  min-height: 66px;
+  margin-bottom: 6px;
+}
+.comment-revisions,
+.comment-tombstone {
+  color: var(--muted);
+}
+.comment-revisions {
+  font-size: 12px;
+}
+.comment-revisions summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.comment-revisions > ol {
+  padding-inline-start: 18px;
+}
+.comment-revisions > ol > li + li {
+  margin-block-start: 7px;
+}
+.comment-revisions .summary-body {
+  margin: 2px 0;
+}

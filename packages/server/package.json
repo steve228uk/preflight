@@ -1,0 +1,14 @@
+{
+  "name": "@preflight/server",
+  "version": "0.2.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.93",
+    "@anthropic-ai/claude-agent-sdk": "^0.3.327",
+    "@preflight/core": "workspace:*",
+    "ai": "^7.0.176",
+    "jose": "^6.2.17",
+    "zod": "^4.6.7"
+  }
+}

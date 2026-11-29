@@ -1,0 +1,23 @@
+<nav class="review-sections" aria-label="Review sections">
+  <button type="button" id="overview-tab" aria-pressed="true" aria-controls="overview-panel">Overview</button>
+  <button type="button" id="changes-tab" aria-pressed="false" aria-controls="changes-panel">Changes <span id="change-count"></span></button>
+</nav>
+<section id="overview-panel" aria-label="Review summary">
+  <div class="summary-heading"><h3>Summary</h3><button type="button" id="edit-summary">Edit summary</button></div>
+  <div id="summary-reader"></div>
+  <p class="muted" id="summary-note"></p>
+  <div id="summary-editor" hidden>
+    <div class="editor-modes">
+      <button type="button" id="write-mode" aria-pressed="true">Write</button>
+      <button type="button" id="preview-mode" aria-pressed="false">Preview</button>
+    </div>
+    <textarea id="summary-input" aria-label="Review summary" maxlength="100000"></textarea>
+    <div id="summary-preview" hidden></div>
+    <div class="editor-actions">
+      <button type="button" id="cancel-summary">Cancel</button>
+      <button type="button" id="save-summary" class="primary">Save summary</button>
+    </div>
+  </div>
+  <p id="summary-status" role="status"></p>
+</section>
+<section id="changes-panel" aria-label="Changed files" hidden></section>

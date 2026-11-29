@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preflight settings</title>
+<style>
+:root{color-scheme:light dark;font:14px/1.5 system-ui,sans-serif;color:CanvasText;background:Canvas}
+*{box-sizing:border-box}body{margin:0}main{max-width:36rem;padding:16px}h1{margin:0 0 12px;font-size:17px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid color-mix(in srgb,CanvasText 15%,Canvas)}
+.row label,.row strong{font-weight:600}.row p,#status{margin:0;color:color-mix(in srgb,CanvasText 74%,Canvas)}#status:empty{display:none}
+select,button{font:inherit;border-radius:6px;background:Canvas;color:CanvasText;border:1px solid color-mix(in srgb,CanvasText 25%,Canvas);padding:4px 8px}
+button:enabled,select:enabled{cursor:pointer}button:focus-visible,select:focus-visible{outline:2px solid Highlight;outline-offset:2px}
+</style></head><body><main>
+<h1 id="title">Preflight settings</h1>
+<section id="controls" hidden>
+  <div class="row"><label for="focus">Review focus</label><select id="focus"></select></div>
+  <div class="row"><div><strong>Bitbucket</strong><p id="connection"></p></div>
+    <button id="manage" type="button">Open connection settings</button></div>
+</section>
+<button id="refresh" type="button" hidden>Refresh status</button><p id="status" role="status">Loading settings…</p>
+</main><script>
+/* HOST_BRIDGE */
+const focusOptions = /* FOCUS_OPTIONS */ {};
+const el = id => document.getElementById(id);
+for (const [value, option] of Object.entries(focusOptions)) el('focus').add(new Option(option.label, value));
+let savedFocus, busy = false;
+function render(result) {
+  const settings = result?.structuredContent;
+  if (result?.isError || !Object.hasOwn(focusOptions, settings?.reviewFocus) || typeof settings?.bitbucketConnected !== 'boolean') {
+    el('controls').hidden = true;
+    el('refresh').hidden = false;
+    el('status').textContent = 'Settings unavailable. Refresh to try again.';
+    return;
+  }
+  savedFocus = settings.reviewFocus;
+  el('controls').hidden = false;
+  el('focus').value = savedFocus;
+  el('connection').textContent = settings.bitbucketConnected ? 'Connected on this device' : 'Disconnected';
+  el('refresh').hidden = false;
+  el('status').textContent = '';
+}
+const hostCall = connectHost('Preflight settings', render);
+async function run(name, args, action) {
+  if (busy) return;
+  busy = true;
+  for (const id of ['focus','manage','refresh']) el(id).disabled = true;
+  try {
+    const result = await hostCall('tools/call', {name, arguments:args});
+    action(result);
+  } catch {
+    if (savedFocus) el('focus').value = savedFocus;
+    el('status').textContent = name === 'open_connection_settings'
+      ? 'On this device, run preflight open and choose Settings → Connections.'
+      : 'Could not complete the request. Refresh status to check the saved settings.';
+  } finally {
+    busy = false;
+    for (const id of ['focus','manage','refresh']) el(id).disabled = false;
+  }
+}
+el('focus').onchange = () => run('set_review_focus', {reviewFocus:el('focus').value}, result => {
+  render(result);
+  if (!el('controls').hidden) el('status').textContent = 'Review focus saved.';
+});
+el('manage').onclick = () => run('open_connection_settings', {}, () => {
+  el('status').textContent = 'Finish in the browser on this device, then refresh status.';
+});
+el('refresh').onclick = () => run('show_settings', {}, render);
+</script></body></html>

@@ -1,0 +1,56 @@
+.bitbucket-pr-dialog {
+  width: min(900px, calc(100vw - 32px));
+  max-height: min(84dvh, 900px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: var(--text);
+  background: var(--canvas);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.bitbucket-pr-dialog::backdrop { background: var(--backdrop); }
+.bitbucket-pr-heading, .bitbucket-pr-byline, .bitbucket-diff-heading, .bitbucket-pr-meta, .bitbucket-pr-branches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bitbucket-pr-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.bitbucket-pr-heading h2, .bitbucket-diff-heading h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.bitbucket-pr-heading > button, .bitbucket-pr-byline > a, .bitbucket-diff-heading > button { margin-left: auto; }
+.bitbucket-pr-byline, .bitbucket-pr-meta, .bitbucket-pr-branches { color: var(--muted); flex-wrap: wrap; }
+.bitbucket-pr-content { min-width: 0; padding: 16px; overflow-wrap: anywhere; }
+.bitbucket-pr-content > h3 { font-size: 21px; line-height: 1.3; margin: 12px 0 8px; }
+.bitbucket-pr-meta { font-size: 12px; }
+.bitbucket-pr-branches { margin: 10px 0; font-size: 12px; }
+.bitbucket-description { margin: 14px 0; }
+.bitbucket-description > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.bitbucket-description > p { white-space: pre-wrap; line-height: 1.55; }
+.bitbucket-diff-heading { margin-top: 18px; border-top: 1px solid var(--border); padding: 8px 0; }
+.bitbucket-patch {
+  max-width: 100%;
+  margin: 0;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel);
+  white-space: pre;
+  font: 12px/1.6 var(--mono);
+}
+.bitbucket-patch .hunk { color: var(--accent); }
+@media (max-width: 600px) {
+  .bitbucket-pr-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 24px); }
+  .bitbucket-pr-content { padding: 12px; }
+}
+
+.bitbucket-pr-link { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+.bitbucket-pr-link:hover { text-decoration: underline; }

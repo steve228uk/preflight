@@ -1,0 +1,202 @@
+// Browse the immutable patch through the host, including imported PRs without a checkout.
+function createDiffViewer(container, hostCall) {
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  const section = element('div', 'pf-diff');
+  const filter = element('input', 'pf-diff-search');
+  filter.type = 'search';
+  filter.placeholder = 'Filter by file path';
+  filter.setAttribute('aria-label', 'Filter changed files');
+  const files = element('div', 'pf-diff-files');
+  files.setAttribute('role', 'group');
+  files.setAttribute('aria-label', 'Changed files');
+  const fileMessage = element('p', 'pf-diff-message');
+  const retry = element('button', 'pf-diff-retry', 'Retry file list');
+  const panel = element('section', 'pf-diff-panel');
+  const path = element('h3', 'pf-diff-path');
+  const patch = element('div', 'pf-diff-code');
+  const discussion = createLineDiscussion(patch, hostCall);
+  patch.tabIndex = 0;
+  patch.setAttribute('role', 'region');
+  const patchMessage = element('p', 'pf-diff-message');
+  const more = element('button', 'pf-diff-more', 'Load more diff');
+  for (const message of [fileMessage, patchMessage]) message.setAttribute('role', 'status');
+  for (const button of [retry, more]) button.type = 'button';
+  panel.append(path, patch, patchMessage, more);
+  section.append(filter, files, fileMessage, retry, panel);
+  section.hidden = true;
+  container.replaceChildren(section);
+  let view = null;
+
+  async function getPage(state, offset, fileKey) {
+    const args = {reviewId:state.reviewId, snapshotId:state.snapshotId, offset};
+    if (fileKey !== undefined) args.fileKey = fileKey;
+    const result = await hostCall('tools/call', {name:'get_snapshot', arguments:args});
+    const page = result.structuredContent ?? JSON.parse(result.content.find(part => part.type === 'text').text);
+    if (page.reviewId !== args.reviewId || page.snapshotId !== args.snapshotId || page.offset !== offset ||
+        page.fileKey !== fileKey || (page.nextOffset !== null && !(Number.isSafeInteger(page.nextOffset) && page.nextOffset > offset))) {
+      throw new Error('Unexpected snapshot page.');
+    }
+    return page;
+  }
+
+  function filterFiles() {
+    const search = filter.value.trim().toLowerCase();
+    let count = 0;
+    for (const button of files.children) {
+      button.hidden = !button.dataset.paths.includes(search);
+      if (!button.hidden) count++;
+    }
+    if (view && !view.loading && view.offset === null) {
+      fileMessage.textContent = count ? '' : view.total ? 'No matching files.' : 'No changed files.';
+    }
+  }
+
+  async function loadFiles(state) {
+    if (!state || state.loading || state.offset === null) return;
+    state.loading = true;
+    retry.hidden = true;
+    fileMessage.textContent = 'Loading files…';
+    try {
+      while (view === state && state.offset !== null) {
+        const page = await getPage(state, state.offset);
+        if (view !== state) return;
+        const batch = document.createDocumentFragment();
+        for (const file of page.files) {
+          const button = element('button', 'pf-diff-file');
+          button.type = 'button';
+          button.dataset.paths = [file.oldPath, file.path].filter(Boolean).join('\n').toLowerCase();
+          const label = file.oldPath && file.oldPath !== file.path ? file.oldPath + ' → ' + file.path : file.path;
+          const status = element('span', 'pf-diff-change', file.status);
+          status.dataset.status = file.status;
+          status.setAttribute('aria-hidden','true');
+          button.title = label;
+          button.setAttribute('aria-pressed', 'false');
+          button.append(status, element('span', 'pf-diff-filename', label));
+          button.onclick = () => selectFile(state, file, button);
+          batch.append(button);
+        }
+        files.append(batch);
+        state.offset = page.nextOffset;
+        filterFiles();
+      }
+      state.loading = false;
+      filterFiles();
+    } catch {
+      if (view !== state) return;
+      state.loading = false;
+      fileMessage.textContent = 'Could not load the file list.';
+      retry.hidden = false;
+    }
+  }
+
+  // Pages can split a line. Preserve the counters until that line is complete.
+  function appendPatch(chunk, page) {
+    chunk.preview?.remove();
+    chunk.preview = null;
+    const parts = (chunk.tail + page.diff).split('\n');
+    chunk.tail = parts.pop();
+    const batch = document.createDocumentFragment();
+    function row(line, complete) {
+      const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+      let style = 'meta', old = '', next = '';
+      if (hunk) {
+        style = 'hunk';
+        if (complete) {
+          chunk.old = Number(hunk[1]);
+          chunk.next = Number(hunk[2]);
+        }
+      } else if (chunk.old !== null && /^[+ -]/.test(line)) {
+        style = line[0] === '+' ? 'add' : line[0] === '-' ? 'del' : 'context';
+        if (style !== 'add') { old = chunk.old; if (complete) chunk.old++; }
+        if (style !== 'del') { next = chunk.next; if (complete) chunk.next++; }
+      }
+      const node = element('div', 'pf-diff-line pf-diff-' + style);
+      const canDiscuss = complete && (old || next);
+      node.append(
+        discussion.gutter('old', canDiscuss && old),
+        discussion.gutter('new', canDiscuss && next),
+        element('span','pf-diff-source',line)
+      );
+      if (canDiscuss) {
+        node.classList.add('pf-commentable');
+        node.onclick = event => {
+          if (!event.target.closest('button') && window.getSelection()?.isCollapsed !== false) discussion.selectRow(node);
+        };
+      }
+      node.dataset.old = old;
+      node.dataset.new = next;
+      batch.append(node);
+      return node;
+    }
+    for (const part of parts) row(part, true);
+    if (chunk.tail) chunk.preview = row(chunk.tail, page.nextOffset === null);
+    patch.append(batch);
+  }
+
+  async function loadPatch(state, chunk) {
+    if (view !== state || state.chunk !== chunk || chunk.loading || chunk.offset === null) return;
+    chunk.loading = true;
+    more.disabled = true;
+    patchMessage.textContent = 'Loading diff…';
+    try {
+      const page = await getPage(state, chunk.offset, chunk.key);
+      if (view !== state || state.chunk !== chunk) return;
+      appendPatch(chunk, page);
+      chunk.offset = page.nextOffset;
+      patch.hidden = !patch.childElementCount;
+      patchMessage.textContent = patch.hidden && chunk.offset === null ? 'No text changes in this file.' : '';
+      more.textContent = 'Load more diff';
+      more.hidden = chunk.offset === null;
+    } catch {
+      if (view !== state || state.chunk !== chunk) return;
+      patchMessage.textContent = 'Could not load this diff.';
+      more.textContent = 'Retry diff';
+      more.hidden = false;
+    } finally {
+      if (view === state && state.chunk === chunk) {
+        chunk.loading = false;
+        more.disabled = false;
+      }
+    }
+  }
+
+  function selectFile(state, file, button) {
+    if (view !== state || state.chunk?.key === file.key) return;
+    state.button?.setAttribute('aria-pressed', 'false');
+    state.button = button;
+    button.setAttribute('aria-pressed', 'true');
+    const chunk = {key:file.key, offset:0, old:null, next:null, tail:'', preview:null, loading:false};
+    state.chunk = chunk;
+    panel.hidden = false;
+    path.textContent = file.path;
+    patch.setAttribute('aria-label', 'Diff for ' + file.path);
+    discussion.setFile(file.binary ? null : {reviewId:state.reviewId, snapshotId:state.snapshotId, fileKey:file.key});
+    patch.replaceChildren();
+    patch.scrollTop = patch.scrollLeft = 0;
+    patch.hidden = more.hidden = true;
+    if (file.binary) patchMessage.textContent = 'Binary file. No text diff is available.';
+    else loadPatch(state, chunk);
+  }
+
+  filter.oninput = filterFiles;
+  retry.onclick = () => loadFiles(view);
+  more.onclick = () => { if (view?.chunk) loadPatch(view, view.chunk); };
+
+  return review => {
+    if (view && view.reviewId === review?.reviewId && view.snapshotId === review?.snapshotId) return;
+    view = review ? {reviewId:review.reviewId, snapshotId:review.snapshotId, total:review.fileCount, offset:0, loading:false} : null;
+    discussion.setFile(null);
+    section.hidden = !review;
+    filter.value = '';
+    files.replaceChildren();
+    patch.replaceChildren();
+    fileMessage.textContent = '';
+    retry.hidden = panel.hidden = true;
+    if (view) loadFiles(view);
+  };
+}

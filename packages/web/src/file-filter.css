@@ -1,0 +1,38 @@
+.file-filter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 8px 6px;
+  padding: 2px 3px 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--muted);
+}
+.file-filter:focus-within { border-color: var(--accent); }
+.file-filter input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 4px 0;
+  font-size: 12px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  color: var(--text);
+  background: transparent;
+  box-shadow: none;
+}
+.file-filter button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--muted);
+  border-radius: 4px;
+}
+.file-filter button:hover { background: var(--hover); }
+.file-filter button[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); }
+.file-list-message { margin: 8px 5px; font-size: 12px; color: var(--muted); }
+.file-list-message[role="alert"] { color: var(--red); }

@@ -1,0 +1,201 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PREFLIGHT_AGENT_NAME=Claude preflight hook stop",
+            "timeout": 2
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PREFLIGHT_AGENT_NAME=Claude preflight hook pre-tool",
+            "timeout": 2
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PREFLIGHT_AGENT_NAME=Claude preflight hook session-start",
+            "timeout": 2
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PREFLIGHT_AGENT_NAME=Claude preflight hook user-prompt",
+            "timeout": 2
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "preflight",
+            "args": [
+              "hook",
+              "claude-activity"
+            ],
+            "timeout": 2,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}

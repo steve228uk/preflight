@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preflight review inbox</title>
+<style>
+:root{color-scheme:light dark;font:14px/1.5 system-ui,sans-serif;color:CanvasText;background:Canvas;--muted:color-mix(in srgb,CanvasText 68%,Canvas);--line:color-mix(in srgb,CanvasText 17%,Canvas);--panel:color-mix(in srgb,CanvasText 3%,Canvas);--selected:light-dark(#e8effd,#1c304d);--blue:light-dark(#2059ac,#9abefa)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main{max-width:100%;background:Canvas}h1,h2,h3,p,ul{margin:0}
+.actions,.toolbar{display:flex;align-items:center;gap:8px}.toolbar{justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:16px;font-weight:650}h2{font-size:19px;line-height:1.35;overflow-wrap:anywhere}h3{font-size:13px;margin:15px 0 5px}
+button,textarea{font:inherit}button{border:1px solid var(--line);border-radius:6px;background:Canvas;color:CanvasText;padding:4px 9px;cursor:pointer}button:enabled:hover{background:var(--panel)}button:disabled{opacity:.6;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid Highlight;outline-offset:1px}.primary,.primary:enabled:hover{background:#285fc1;color:white;border-color:transparent}
+#workspace{display:grid;grid-template-columns:minmax(185px,31%) minmax(0,1fr)}#list-pane{padding:8px;min-width:0;border-right:1px solid var(--line);background:var(--panel)}#detail-pane{padding:16px 20px;min-width:0}
+#projects-title{color:var(--muted);font-size:12px;font-weight:600;margin:3px 8px 8px}
+#rows,.project-items{list-style:none;padding:0;margin:0}
+.project-items{border-inline-start:1px solid var(--line);margin:2px 0 8px 9px;padding-inline-start:5px}
+.project-toggle{display:flex;align-items:center;gap:7px;padding:6px 8px;width:100%;min-width:0;background:transparent;border:0;text-align:left;font-size:13px;font-weight:600}
+.project-toggle::before{content:"";width:5px;height:5px;flex:none;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;color:var(--muted);transform:rotate(-45deg)}
+.project-toggle[aria-expanded="true"]::before{transform:rotate(45deg)}
+.project-name{overflow-wrap:anywhere}.project-count{margin-inline-start:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;font-weight:400}
+.review-row small::before{content:"";display:inline-block;vertical-align:1px;width:6px;height:6px;border-radius:50%;background:var(--status-color,var(--muted));margin-inline-end:5px}
+.review-row[data-state="needs_review"],.review-row[data-state="stale"]{--status-color:light-dark(#97641b,#dbaf66)}.review-row[data-state="approved"]{--status-color:light-dark(#257048,#79bf99)}
+.review-row[data-state="waiting_on_agent"]{--status-color:var(--blue)}
+.review-row{width:100%;text-align:left;border:0;background:transparent;padding:7px 9px;border-radius:6px;display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
+.review-row:enabled:hover{background:color-mix(in srgb,CanvasText 7%,Canvas)}.review-row[aria-current="true"]{background:var(--selected)}
+.review-row strong{font-size:13px;line-height:1.4;font-weight:600}.review-row small,#project,#branches,.muted{color:var(--muted)}.review-row small,.muted,#project{font-size:12px}
+#branches,#snapshot{font:12px/1.55 ui-monospace,monospace;overflow-wrap:anywhere}#branches{margin:5px 0}
+.actions{flex-wrap:wrap;margin-top:15px}#back{margin-bottom:12px}#prompt{width:100%;min-height:6rem;margin-top:6px}
+#list-message,#empty-detail{color:var(--muted);padding:8px}#list-message:empty,#progress:empty{display:none}#more{margin:6px 8px}
+#workspace{max-height:480px}#list-pane,#detail-pane{overflow:auto;overscroll-behavior:contain}
+html[data-fullscreen] main{height:100dvh;display:flex;flex-direction:column}html[data-fullscreen] #workspace{flex:1;max-height:none;min-height:0}
+@media(max-width:640px){#workspace{display:block}#list-pane{border:0}#workspace:not([data-selected]) #detail-pane,#workspace[data-selected] #list-pane{display:none}#list-pane,#detail-pane{max-height:480px}html[data-fullscreen] #list-pane,html[data-fullscreen] #detail-pane{height:100%;max-height:none}#detail-pane{padding:14px}}
+/* REVIEW_STYLES */
+/* MARKDOWN_STYLES */
+/* DIFF_STYLES */
+</style></head><body><main>
+<div class="toolbar"><h1 id="title">Inbox</h1><div class="widget-toolbar-controls">
+  <button id="display-mode" type="button" hidden>Expand</button><button id="refresh" type="button">Refresh</button>
+</div><p class="widget-display-status" id="display-status" role="status"></p></div>
+<div id="workspace">
+  <nav id="list-pane" aria-label="Saved reviews"><h2 id="projects-title" hidden>Projects</h2><ul id="rows" aria-labelledby="projects-title"></ul>
+    <p id="list-message" role="status">Loading reviews…</p><button type="button" id="more" hidden>Load more</button>
+  </nav>
+  <section id="detail-pane" aria-label="Selected review">
+    <p id="empty-detail" hidden>Select a review.</p>
+    <div id="detail" hidden><button id="back" type="button">Back to inbox</button>
+      <div id="loading" role="status"></div><button id="retry" type="button" hidden>Retry</button>
+      <article id="article" hidden>
+        <p id="project"></p><h2 id="review-title" tabindex="-1"></h2><p id="branches"></p><p id="snapshot" class="muted"></p>
+        <div class="actions"><button type="button" id="review" class="primary" hidden>Review this</button>
+          <button type="button" id="done-review" hidden>Done with review</button><p id="progress" role="status"></p></div>
+        <textarea id="prompt" aria-label="Review request to paste into chat" readonly hidden></textarea>
+        <p id="done-status" class="widget-display-status" role="status"></p>
+        <div id="done-preview" hidden>
+          <textarea id="findings" aria-label="Submitted findings" readonly></textarea>
+          <button type="button" id="copy-findings">Copy findings</button><button type="button" id="send-findings" hidden>Send to chat</button>
+        </div>
+        /* REVIEW_BODY */
+      </article>
+    </div>
+  </section>
+</div></main><script>
+/* HOST_BRIDGE */
+/* REVIEW_MARKDOWN */
+/* LINE_DISCUSSION */
+/* DIFF_VIEWER */
+/* REVIEW_CONTENT */
+const focusOptions = /* FOCUS_OPTIONS */ {};
+const el = id => document.getElementById(id);
+let reviews = [], selected = null, nextOffset = null, listRequest = 0, detailRequest = 0;
+const statusLabels = {open:'In review', needs_review:'Needs your review', waiting_on_agent:'Waiting on agent', approved:'Approved', archived:'Archived', stale:'Outdated'};
+const expandedProjects = new Map();
+function projectKey(review) {
+  return review.projectId || review.repository || 'unknown';
+}
+function reviewRow(review) {
+  const li = document.createElement('li'), button = document.createElement('button');
+  const title = document.createElement('strong'), meta = document.createElement('small');
+  title.textContent = review.title || review.repository || 'Untitled review';
+  meta.textContent = statusLabels[review.status] || review.status || 'In review';
+  button.className = 'review-row';
+  button.type = 'button';
+  button.dataset.id = review.id;
+  button.dataset.state = review.status;
+  button.setAttribute('aria-label', [title.textContent, review.repository, meta.textContent].filter(Boolean).join(' · '));
+  if (review.id === selected) button.setAttribute('aria-current','true');
+  button.onclick = () => openReview(review.id);
+  button.append(title, meta);
+  li.append(button);
+  return li;
+}
+function projectGroup(key, items, index) {
+  const group = document.createElement('li'), toggle = document.createElement('button');
+  const name = document.createElement('span'), count = document.createElement('span');
+  const list = document.createElement('ul');
+  name.className = 'project-name';
+  name.textContent = items[0].repository || 'Unknown project';
+  count.className = 'project-count';
+  count.textContent = items.length;
+  toggle.className = 'project-toggle';
+  toggle.type = 'button';
+  toggle.append(name, count);
+  list.className = 'project-items';
+  list.id = 'project-reviews-' + index;
+  toggle.setAttribute('aria-controls',list.id);
+  list.append(...items.map(reviewRow));
+  function expand(open) {
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.setAttribute('aria-label', (open ? 'Collapse' : 'Expand') + ' reviews for ' + name.textContent);
+    list.hidden = !open;
+  }
+  expand(expandedProjects.get(key) ?? (index === 0 || items.some(item => item.id === selected)));
+  toggle.onclick = () => {
+    expandedProjects.set(key,list.hidden);
+    expand(list.hidden);
+  };
+  group.append(toggle,list);
+  return group;
+}
+function showRows() {
+  const groups = new Map();
+  for (const review of reviews) {
+    const key = projectKey(review);
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(review);
+  }
+  el('projects-title').hidden = groups.size === 0;
+  el('rows').replaceChildren(...Array.from(groups, ([key,items], index) => projectGroup(key,items,index)));
+  el('more').hidden = nextOffset === null;
+  el('empty-detail').hidden = !!selected || reviews.length === 0;
+}
+function back(restoreFocus = true) {
+  const previous = selected;
+  const review = restoreFocus && reviews.find(item => item.id === previous);
+  if (review) expandedProjects.set(projectKey(review),true);
+  selected = null;
+  detailRequest++;
+  el('workspace').removeAttribute('data-selected');
+  el('detail').hidden = true;
+  bindReview(null);
+  bindDoneReview(null);
+  setContent(null);
+  showRows();
+  if (restoreFocus) Array.from(el('rows').querySelectorAll('button')).find(button => button.dataset.id === previous)?.focus();
+}
+function applyPage(data, append) {
+  if (!Array.isArray(data?.reviews)) throw new Error();
+  const rows = append ? new Map(reviews.map(review => [review.id, review])) : new Map();
+  for (const review of data.reviews) {
+    if (typeof review?.id === 'string') rows.set(review.id, review);
+  }
+  reviews = [...rows.values()];
+  nextOffset = Number.isSafeInteger(data.nextOffset) && data.nextOffset > 0 ? data.nextOffset : null;
+  el('list-message').textContent = reviews.length ? '' : 'No saved reviews.';
+  if (selected && !rows.has(selected)) back(false);
+  else showRows();
+}
+async function loadList(append = false) {
+  const version = ++listRequest;
+  el('refresh').disabled = true;
+  el('more').disabled = true;
+  el('list-message').textContent = 'Loading reviews…';
+  try {
+    const result = await hostCall('tools/call',{name:'show_inbox', arguments:append ? {offset:nextOffset} : {}});
+    if (version === listRequest) applyPage(result?.structuredContent, append);
+  } catch {
+    if (version === listRequest) el('list-message').textContent = 'Could not load reviews. Try refreshing.';
+  } finally {
+    if (version === listRequest) el('refresh').disabled = el('more').disabled = false;
+  }
+}
+function render(result) {
+  // A host can send extra notifications for tools called by the widget.
+  if (result?.structuredContent?.reviews && !el('refresh').disabled) {
+    applyPage(result.structuredContent, false);
+  } else if (result?.isError && !selected) {
+    el('list-message').textContent = 'Could not load reviews. Try refreshing.';
+  }
+}
+function showReview(data, meta) {
+  if (data?.reviewId !== selected || typeof data.snapshotId !== 'string') throw new Error();
+  el('project').textContent = data.repository + (data.pullRequest ? ' #' + data.pullRequest : '');
+  el('review-title').textContent = data.title;
+  el('branches').textContent = [data.branch, data.baseRef].filter(Boolean).join(' → ');
+  el('snapshot').textContent = data.hash ? 'Snapshot ' + data.hash.slice(0,8) : '';
+  setContent(data, meta);
+  bindReview(data);
+  bindDoneReview(data);
+  el('article').hidden = false;
+  el('loading').textContent = '';
+  el('review-title').focus({preventScroll:true});
+}
+async function openReview(id) {
+  const version = ++detailRequest;
+  selected = id;
+  el('workspace').setAttribute('data-selected','');
+  el('detail').hidden = false;
+  el('retry').hidden = el('article').hidden = true;
+  el('loading').textContent = 'Opening review…';
+  bindReview(null);
+  bindDoneReview(null);
+  setContent(null);
+  showRows();
+  el('back').focus({preventScroll:true});
+  try {
+    const result = await hostCall('tools/call',{name:'show_review',arguments:{reviewId:id}});
+    if (version === detailRequest) showReview(result?.structuredContent, result?._meta);
+  } catch {
+    if (version !== detailRequest) return;
+    el('loading').textContent = 'Could not open this review.';
+    el('retry').hidden = false;
+  }
+}
+const display = displayModeAction(el('display-mode'), el('display-status'), (...args) => hostCall(...args));
+const hostCall = connectHost('Preflight inbox', render, {displayModes:['inline','fullscreen'], onContext:display.update});
+const setContent = createReviewContent(hostCall);
+const bindReview = reviewAction(el('review'),el('progress'),el('prompt'),hostCall,focusOptions);
+const bindDoneReview = doneReviewAction(hostCall, display.returnToChat);
+el('retry').onclick = () => openReview(selected);
+el('back').onclick = () => back();
+el('refresh').onclick = () => loadList();
+el('more').onclick = () => loadList(true);
+</script></body></html>
